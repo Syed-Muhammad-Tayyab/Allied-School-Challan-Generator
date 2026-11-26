@@ -1,0 +1,121 @@
+/* ==========================================================================
+   ChallanForge — challan print layout
+   Developed by Syed Muhammad Tayyab
+   Matches the "Allied School — Monthly Fee" two-copy challan slip.
+   All sizes are in mm/pt so screen preview, print and PDF look identical.
+   ========================================================================== */
+
+@font-face { font-family: "CF Pagella"; src: url("../fonts/pagella-regular.woff2") format("woff2"); font-weight: 400; font-style: normal; }
+@font-face { font-family: "CF Pagella"; src: url("../fonts/pagella-italic.woff2") format("woff2"); font-weight: 400; font-style: italic; }
+@font-face { font-family: "CF Pagella"; src: url("../fonts/pagella-bold.woff2") format("woff2"); font-weight: 700; font-style: normal; }
+@font-face { font-family: "CF Pagella"; src: url("../fonts/pagella-bolditalic.woff2") format("woff2"); font-weight: 700; font-style: italic; }
+
+:root {
+  --pw: 210mm;           /* page width  (set by JS) */
+  --ph: 297mm;           /* page height (set by JS) */
+  --copyH: 74.25mm;      /* height of one copy (set by JS) */
+  --ink: #000;
+  --cf-font: "Book Antiqua", "Palatino Linotype", Palatino, "CF Pagella", "TeX Gyre Pagella", Georgia, serif;
+}
+
+.page {
+  width: var(--pw);
+  height: var(--ph);
+  background: #fff;
+  color: var(--ink);
+  box-sizing: border-box;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--cf-font);
+  font-style: italic;
+  font-weight: 700;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.slip { display: flex; flex-direction: column; }
+
+.copy {
+  height: var(--copyH);
+  box-sizing: border-box;
+  padding: 3.2mm 10mm 2.4mm 10.5mm;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+  font-size: 12.5pt;
+  line-height: 1.15;
+}
+
+/* dotted cut line between copies and between students */
+.cut {
+  border: 0;
+  border-top: 1.6px dotted var(--ink);
+  margin: 0 10mm;
+  height: 0;
+}
+
+.u {
+  text-decoration: underline;
+  text-decoration-thickness: 1.4px;
+  text-underline-offset: 2.5px;
+}
+
+/* ---------- title ---------- */
+.c-title { text-align: center; white-space: nowrap; }
+.c-title .t-wrap { text-decoration: underline; text-decoration-thickness: 1.8px; text-underline-offset: 3px; }
+.c-title .t-name { font-size: 27pt; letter-spacing: .2px; }
+.c-title .t-campus { font-size: 12.5pt; margin-left: 1.5mm; }
+.c-title { position: relative; }
+.c-title .t-logo { position: absolute; right: -1mm; top: -0.5mm; height: 20mm; width: auto; max-width: 24mm; object-fit: contain; }
+
+/* ---------- three-column info rows ---------- */
+.c-row {
+  display: grid;
+  grid-template-columns: 39% 1fr auto;
+  column-gap: 2mm;
+  align-items: baseline;
+  white-space: nowrap;
+}
+.c-row > :nth-child(3) { text-align: right; }
+.c-row .lbl { font-size: 12.5pt; }
+
+.c-row.c-name { grid-template-columns: minmax(39%, max-content) 1fr auto; }
+.c-name .lbl { font-size: 12pt; font-weight: 700; }
+.c-name .val-name { font-size: 17pt; }
+.c-name .val { font-size: 13pt; }
+
+/* ---------- fee table ---------- */
+.c-table {
+  width: calc(100% + 1mm);
+  margin-left: -1.2mm;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.c-table th, .c-table td {
+  border: 1.5px solid var(--ink);
+  text-align: center;
+  padding: 0 .6mm;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.c-table.many th { font-size: 10.5pt; }
+.c-table.many td.big { font-size: 15pt; }
+.c-table th { font-size: 12.5pt; height: 5.6mm; }
+.c-table td { font-size: 12.5pt; height: 7.4mm; vertical-align: middle; }
+.c-table td.big { font-size: 17pt; }
+.c-table td.rem { font-size: 9pt; white-space: normal; line-height: 1; }
+
+.c-table tr.c-stamp td { overflow: visible; border: 0; height: 5.4mm; padding: 0; vertical-align: bottom; text-align: left; }
+.c-table tr.c-stamp span { display: inline-block; margin-left: -4mm; font-size: 12.5pt; }
+
+/* ---------- bottom row ---------- */
+.c-foot .due sup { font-size: 7.5pt; vertical-align: 5pt; }
+.c-foot .small { font-size: 8pt; }
+.c-foot .copy-label { font-size: 18.5pt; }
+
+/* screen-only niceties */
+@media screen {
+  .page { box-shadow: 0 6px 24px rgba(15, 23, 42, .18); }
+}

@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<!--
+  ChallanForge — School Fee Challan Generator
+  Developed by Syed Muhammad Tayyab
+  https://github.com/Syed-Muhammad-Tayyab
+  Built on FeeForge (https://github.com/Syed-Muhammad-Tayyab/FeeForge)
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Allied School — Fee Challan Generator</title>
+  <meta name="description" content="Generate, print and download school monthly fee challans (Parents Copy + School Copy) from CSV, Excel or manual entry. 100% in the browser." />
+  <meta name="author" content="Syed Muhammad Tayyab" />
+  <meta name="theme-color" content="#14213d" />
+  <link rel="stylesheet" href="css/challan.css" />
+  <link rel="stylesheet" href="css/app.css" />
+  <style id="pageSizeStyle"></style>
+</head>
+<body>
+
+<!-- ============================ APP HEADER ============================ -->
+<header class="app-header no-print">
+  <div class="brand">
+    <img class="logo-img" id="brandLogo" src="assets/allied-school-logo.png" alt="Allied School logo" hidden />
+    <div>
+      <h1>Allied School <span>School Fee Challan Generator</span></h1>
+      <p class="credit">Developed by Syed Muhammad Tayyab</p>
+    </div>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="setup" role="tab">① School &amp; Fees</button>
+    <button class="tab" data-tab="students" role="tab">② Students <b id="tabCount">0</b></button>
+    <button class="tab" data-tab="preview" role="tab">③ Preview &amp; Print</button>
+  </nav>
+</header>
+
+<main class="app-main">
+
+  <!-- ============================ ① SETUP ============================ -->
+  <section class="tab-panel active no-print" id="panel-setup">
+    <div class="setup-grid">
+      <div class="col">
+        <div class="card">
+          <h2>School details</h2>
+          <div class="fields">
+            <label><span>School name <span class="lock" title="Fixed — cannot be changed">🔒</span></span><input class="locked" id="lockSchool" readonly tabindex="-1" /></label>
+            <label><span>Campus <span class="lock" title="Fixed — cannot be changed">🔒</span></span><input class="locked" id="lockCampus" readonly tabindex="-1" /></label>
+            <label class="span2"><span>Campus address <span class="lock" title="Fixed — cannot be changed">🔒</span></span><input class="locked" id="lockAddress" readonly tabindex="-1" /></label>
+            <label class="span2">Contacts<input data-s="contacts" placeholder="0300xxxxxxx/0300xxxxxxx" /></label>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Challan details</h2>
+          <div class="fields">
+            <label>Challan title<input data-s="feeTitle" placeholder="Monthly Fee" /></label>
+            <label>Fee month<input type="month" data-s="billMonth" /></label>
+            <label>Due day of month<input type="number" min="1" max="31" data-s="dueDay" /></label>
+            <label>Late fee fine (Rs per day)<input type="number" min="0" data-s="lateFine" /></label>
+            <label>Starting Challan #<input type="number" min="0" data-s="startChallan" /></label>
+            <label>Default class<input data-s="defaultClass" list="classList" /></label>
+            <div class="span2 layout-box">
+              <span class="box-title">Print layout (A4)</span>
+              <label class="opt"><input type="radio" name="layoutMode" value="single" />
+                <span><b>Option 1</b> — 1 student per page · up to <b>4 copies</b> (4 sections)</span></label>
+              <label class="opt"><input type="radio" name="layoutMode" value="double" />
+                <span><b>Option 2</b> — 2 students per page · <b>2 copies</b> each</span></label>
+            </div>
+            <div class="span2 layout-box">
+              <span class="box-title">Copies to print <small id="copyHint"></small></span>
+              <div class="copy-checks" id="copyChecks"></div>
+            </div>
+            <label>"Stamp" label shown on
+              <select data-s="stampOn">
+                <option value="first">First copy only</option>
+                <option value="all">All copies</option>
+                <option value="none">None</option>
+              </select>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="card">
+          <h2>Fee columns <small>(printed in the challan table, before Total)</small></h2>
+          <table class="mini-table" id="columnsTable">
+            <thead><tr><th>Column heading</th><th>Default Rs</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <button class="btn ghost sm" id="addColumnBtn">+ Add column</button>
+          <p class="hint">"Fee" uses the class fee below first; blank cells in the Students tab fall back to these defaults.</p>
+        </div>
+
+        <div class="card">
+          <h2>Class fee structure <small>(monthly "Fee" by class)</small></h2>
+          <table class="mini-table" id="classFeeTable">
+            <thead><tr><th>Class</th><th>Monthly fee Rs</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <button class="btn ghost sm" id="addClassBtn">+ Add class</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card live-card">
+      <div class="live-head">
+        <h2>Live challan preview</h2>
+        <button class="btn primary" data-goto="students">Next: add students →</button>
+      </div>
+      <div class="live-wrap"><div id="livePreview"></div></div>
+    </div>
+  </section>
+
+  <!-- ============================ ② STUDENTS ============================ -->
+  <section class="tab-panel no-print" id="panel-students">
+    <div class="card">
+      <div class="toolbar">
+        <div class="tb-group">
+          <label class="btn primary file-btn">⬆ Import file (CSV / Excel / TXT / JSON)
+            <input type="file" id="fileInput" accept=".csv,.tsv,.txt,.xlsx,.xls,.xlsm,.ods,.json" hidden />
+          </label>
+          <button class="btn" id="pasteBtn">📋 Paste names</button>
+          <button class="btn" id="addRowBtn">＋ Add student</button>
+        </div>
+        <div class="tb-group">
+          <button class="btn ghost" id="templateCsvBtn">Template .csv</button>
+          <button class="btn ghost" id="templateXlsxBtn">Template .xlsx</button>
+          <button class="btn ghost" id="exportBtn">Export list .xlsx</button>
+        </div>
+      </div>
+
+      <form class="quick-add" id="quickAdd" autocomplete="off">
+        <strong>Quick add:</strong>
+        <input name="name" placeholder="Student name *" required />
+        <input name="cls" placeholder="Class" list="classList" />
+        <input name="adDate" placeholder="AD date (dd-mm-yyyy)" />
+        <input name="fee" type="number" placeholder="Fee (blank = class fee)" />
+        <input name="challan" type="number" placeholder="Challan # (blank = auto)" />
+        <button class="btn primary" type="submit">Add</button>
+      </form>
+
+      <div class="drop-zone" id="dropZone">Drop a CSV / Excel file anywhere on this page to import</div>
+
+      <div class="toolbar sub">
+        <div class="tb-group">
+          <input type="search" id="searchBox" placeholder="Search name, class, challan #…" />
+          <select id="classFilter"><option value="">All classes</option></select>
+        </div>
+        <div class="tb-group">
+          <button class="btn ghost sm" id="selAllBtn">Select all</button>
+          <button class="btn ghost sm" id="selNoneBtn">Select none</button>
+          <button class="btn danger sm" id="delSelBtn">Delete selected</button>
+          <button class="btn danger sm ghost" id="clearBtn">Clear all</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="students" id="studentsTable">
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+        <div class="empty" id="emptyState">
+          <p><b>No students yet.</b></p>
+          <p>Import a CSV/Excel file, paste a list of names, or add students one by one.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ ③ PREVIEW ============================ -->
+  <section class="tab-panel" id="panel-preview">
+    <div class="card no-print preview-bar">
+      <div class="stats" id="stats"></div>
+      <div class="tb-group">
+        <label class="chk"><input type="checkbox" id="onlySelected" checked /> Selected students only</label>
+        <label class="zoom">Zoom <input type="range" id="zoom" min="40" max="120" value="75" /></label>
+        <button class="btn primary" id="printBtn">🖨 Print</button>
+        <button class="btn success" id="pdfBtn">⬇ Download PDF</button>
+      </div>
+    </div>
+    <div class="pages-scroller"><div id="pages" class="pages"></div></div>
+  </section>
+</main>
+
+<footer class="app-footer no-print">
+  <strong>Allied School Challan Generator</strong> · Developed by <strong>Syed Muhammad Tayyab</strong> · Data stays in your browser (saved automatically)
+  · <button class="linkbtn" id="backupBtn">Backup</button> / <label class="linkbtn">Restore<input type="file" id="restoreInput" accept=".json" hidden /></label>
+  · <button class="linkbtn" id="resetBtn">Reset settings</button>
+</footer>
+
+<datalist id="classList"></datalist>
+
+<!-- ============================ MODALS ============================ -->
+<div class="modal no-print" id="importModal" hidden>
+  <div class="modal-box wide">
+    <h2>Import students <small id="importFileName"></small></h2>
+    <p class="hint">Match each column of your file to a challan field. Columns set to <i>Ignore</i> are skipped. Blank fee cells use your defaults.</p>
+    <div class="fields inline">
+      <label>Header row
+        <select id="headerRowSel"></select>
+      </label>
+      <label id="sheetSelWrap">Sheet <select id="sheetSel"></select></label>
+      <label>Mode
+        <select id="importMode">
+          <option value="append">Add to current list</option>
+          <option value="replace">Replace current list</option>
+        </select>
+      </label>
+    </div>
+    <div class="table-wrap map-wrap"><table class="map-table" id="mapTable"></table></div>
+    <p class="hint" id="importSummary"></p>
+    <div class="modal-actions">
+      <button class="btn ghost" data-close>Cancel</button>
+      <button class="btn primary" id="importConfirm">Import</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal no-print" id="pasteModal" hidden>
+  <div class="modal-box">
+    <h2>Paste students</h2>
+    <p class="hint">One student per line. Just names work, or copy rows straight from Excel (e.g. <code>Name, Class, Fee</code>).</p>
+    <textarea id="pasteText" rows="12" placeholder="M. Hammad Naveed&#10;Ayesha Bibi&#10;Ali Raza"></textarea>
+    <div class="modal-actions">
+      <button class="btn ghost" data-close>Cancel</button>
+      <button class="btn primary" id="pasteConfirm">Continue</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+<div class="busy no-print" id="busy" hidden><div class="busy-box"><div class="spinner"></div><p id="busyText">Working…</p></div></div>
+
+<script src="lib/xlsx.full.min.js"></script>
+<script src="lib/jspdf.umd.min.js"></script>
+<script src="lib/html2canvas.min.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
